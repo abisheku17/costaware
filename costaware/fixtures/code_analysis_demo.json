@@ -1,0 +1,62 @@
+{
+  "db_pools": [
+    {
+      "pool_size": 5,
+      "max_overflow": 5,
+      "evidence": {
+        "location": {"file": "${CODE_DIR}/app/db.py", "line": 16},
+        "detail": "create_engine(DATABASE_URL, pool_size=5, max_overflow=5, pool_pre_ping=True)"
+      }
+    }
+  ],
+  "workers": {
+    "workers": 2,
+    "evidence": {
+      "location": {"file": "${CODE_DIR}/gunicorn.conf.py", "line": 3},
+      "detail": "workers = 2"
+    }
+  },
+  "libraries": [
+    {
+      "name": "sqlalchemy",
+      "category": "orm",
+      "evidence": [{"location": {"file": "${CODE_DIR}/app/db.py", "line": 8}, "detail": "from sqlalchemy import ... create_engine"}]
+    },
+    {
+      "name": "boto3",
+      "category": "aws_sdk",
+      "evidence": [{"location": {"file": "${CODE_DIR}/app/storage.py", "line": 7}, "detail": "import boto3"}]
+    },
+    {
+      "name": "fastapi",
+      "category": "web_framework",
+      "evidence": [{"location": {"file": "${CODE_DIR}/app/main.py", "line": 7}, "detail": "from fastapi import FastAPI, HTTPException, UploadFile"}]
+    }
+  ],
+  "aws_clients": [
+    {
+      "service": "s3",
+      "evidence": {"location": {"file": "${CODE_DIR}/app/storage.py", "line": 11}, "detail": "boto3.client(\"s3\", region_name=\"us-east-1\")"}
+    }
+  ],
+  "outbound_endpoints": [
+    {
+      "target": "DATABASE_URL (Postgres)",
+      "kind": "internal",
+      "evidence": {"location": {"file": "${CODE_DIR}/app/db.py", "line": 11}, "detail": "DATABASE_URL = os.environ[\"DATABASE_URL\"]"}
+    },
+    {
+      "target": "s3",
+      "kind": "aws_service",
+      "evidence": {"location": {"file": "${CODE_DIR}/app/storage.py", "line": 11}, "detail": "boto3 S3 client used for put_object and presigned URLs"}
+    }
+  ],
+  "lambda_handlers": [
+    {
+      "handler": "receipt_indexer.handler",
+      "workload": "lightweight",
+      "reason": "Parses the S3 event records and prints one JSON log line per object; no heavy computation or large payloads.",
+      "evidence": {"location": {"file": "${CODE_DIR}/lambda/receipt_indexer.py", "line": 13}, "detail": "def handler(event, context)"}
+    }
+  ]
+}

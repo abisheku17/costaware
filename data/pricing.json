@@ -1,0 +1,101 @@
+{
+  "_meta": {
+    "note": "Approximate AWS on-demand pricing snapshot for the CostAware prototype. us-east-1 only, USD, Linux/no license. Values are rounded and not authoritative; check the AWS Pricing Calculator before acting on them.",
+    "region": "us-east-1",
+    "currency": "USD",
+    "hours_per_month": 730
+  },
+  "rds": {
+    "multi_az_multiplier": 2.0,
+    "storage_gb_month": {
+      "gp2": 0.115,
+      "gp3": 0.115,
+      "io1": 0.125,
+      "io2": 0.125,
+      "standard": 0.10
+    },
+    "provisioned_iops_month": {
+      "io1": 0.10,
+      "io2": 0.10,
+      "gp3": 0.02
+    },
+    "gp3_included_iops": 3000,
+    "max_connections": {
+      "postgres": {
+        "formula": "LEAST(DBInstanceClassMemory / 9531392, 5000)",
+        "bytes_per_connection": 9531392,
+        "cap": 5000
+      },
+      "mysql": {
+        "formula": "DBInstanceClassMemory / 12582880",
+        "bytes_per_connection": 12582880,
+        "cap": null
+      }
+    },
+    "usable_memory_fraction": 0.9,
+    "instance_classes": {
+      "db.t4g.micro":    {"vcpu": 2,  "memory_gib": 1,   "hourly_usd": {"postgres": 0.016, "mysql": 0.016}},
+      "db.t4g.small":    {"vcpu": 2,  "memory_gib": 2,   "hourly_usd": {"postgres": 0.032, "mysql": 0.032}},
+      "db.t4g.medium":   {"vcpu": 2,  "memory_gib": 4,   "hourly_usd": {"postgres": 0.065, "mysql": 0.065}},
+      "db.t4g.large":    {"vcpu": 2,  "memory_gib": 8,   "hourly_usd": {"postgres": 0.129, "mysql": 0.129}},
+      "db.t4g.xlarge":   {"vcpu": 4,  "memory_gib": 16,  "hourly_usd": {"postgres": 0.258, "mysql": 0.258}},
+      "db.t4g.2xlarge":  {"vcpu": 8,  "memory_gib": 32,  "hourly_usd": {"postgres": 0.517, "mysql": 0.517}},
+      "db.t3.micro":     {"vcpu": 2,  "memory_gib": 1,   "hourly_usd": {"postgres": 0.018, "mysql": 0.017}},
+      "db.t3.small":     {"vcpu": 2,  "memory_gib": 2,   "hourly_usd": {"postgres": 0.036, "mysql": 0.034}},
+      "db.t3.medium":    {"vcpu": 2,  "memory_gib": 4,   "hourly_usd": {"postgres": 0.072, "mysql": 0.068}},
+      "db.t3.large":     {"vcpu": 2,  "memory_gib": 8,   "hourly_usd": {"postgres": 0.145, "mysql": 0.136}},
+      "db.m6g.large":    {"vcpu": 2,  "memory_gib": 8,   "hourly_usd": {"postgres": 0.159, "mysql": 0.152}},
+      "db.m6g.xlarge":   {"vcpu": 4,  "memory_gib": 16,  "hourly_usd": {"postgres": 0.318, "mysql": 0.304}},
+      "db.m6g.2xlarge":  {"vcpu": 8,  "memory_gib": 32,  "hourly_usd": {"postgres": 0.636, "mysql": 0.608}},
+      "db.m6g.4xlarge":  {"vcpu": 16, "memory_gib": 64,  "hourly_usd": {"postgres": 1.272, "mysql": 1.216}},
+      "db.m5.large":     {"vcpu": 2,  "memory_gib": 8,   "hourly_usd": {"postgres": 0.178, "mysql": 0.171}},
+      "db.m5.xlarge":    {"vcpu": 4,  "memory_gib": 16,  "hourly_usd": {"postgres": 0.356, "mysql": 0.342}},
+      "db.m5.2xlarge":   {"vcpu": 8,  "memory_gib": 32,  "hourly_usd": {"postgres": 0.712, "mysql": 0.684}},
+      "db.r6g.large":    {"vcpu": 2,  "memory_gib": 16,  "hourly_usd": {"postgres": 0.225, "mysql": 0.215}},
+      "db.r6g.xlarge":   {"vcpu": 4,  "memory_gib": 32,  "hourly_usd": {"postgres": 0.449, "mysql": 0.430}},
+      "db.r6g.2xlarge":  {"vcpu": 8,  "memory_gib": 64,  "hourly_usd": {"postgres": 0.899, "mysql": 0.861}},
+      "db.r6g.4xlarge":  {"vcpu": 16, "memory_gib": 128, "hourly_usd": {"postgres": 1.798, "mysql": 1.722}},
+      "db.r5.large":     {"vcpu": 2,  "memory_gib": 16,  "hourly_usd": {"postgres": 0.250, "mysql": 0.240}},
+      "db.r5.xlarge":    {"vcpu": 4,  "memory_gib": 32,  "hourly_usd": {"postgres": 0.500, "mysql": 0.480}},
+      "db.r5.2xlarge":   {"vcpu": 8,  "memory_gib": 64,  "hourly_usd": {"postgres": 1.000, "mysql": 0.960}}
+    }
+  },
+  "elasticache": {
+    "node_types": {
+      "cache.t4g.micro":  {"memory_gib": 0.5,   "hourly_usd": 0.016},
+      "cache.t4g.small":  {"memory_gib": 1.37,  "hourly_usd": 0.032},
+      "cache.t4g.medium": {"memory_gib": 3.09,  "hourly_usd": 0.065},
+      "cache.t3.micro":   {"memory_gib": 0.5,   "hourly_usd": 0.017},
+      "cache.t3.small":   {"memory_gib": 1.37,  "hourly_usd": 0.034},
+      "cache.t3.medium":  {"memory_gib": 3.09,  "hourly_usd": 0.068},
+      "cache.m6g.large":  {"memory_gib": 6.38,  "hourly_usd": 0.149},
+      "cache.m6g.xlarge": {"memory_gib": 12.93, "hourly_usd": 0.297},
+      "cache.m5.large":   {"memory_gib": 6.38,  "hourly_usd": 0.156},
+      "cache.r6g.large":  {"memory_gib": 13.07, "hourly_usd": 0.206},
+      "cache.r6g.xlarge": {"memory_gib": 26.32, "hourly_usd": 0.411},
+      "cache.r6g.2xlarge":{"memory_gib": 52.82, "hourly_usd": 0.821},
+      "cache.r5.large":   {"memory_gib": 13.07, "hourly_usd": 0.216}
+    }
+  },
+  "nat_gateway": {
+    "hourly_usd": 0.045,
+    "data_processed_per_gb": 0.045
+  },
+  "eip": {
+    "hourly_usd": 0.005
+  },
+  "vpc_endpoint": {
+    "interface_hourly_per_az": 0.01,
+    "gateway_hourly": 0.0
+  },
+  "fargate": {
+    "x86_64": {"vcpu_hourly": 0.04048, "gb_hourly": 0.004445},
+    "arm64":  {"vcpu_hourly": 0.03238, "gb_hourly": 0.00356}
+  },
+  "lambda": {
+    "gb_second": {"x86_64": 0.0000166667, "arm64": 0.0000133334},
+    "requests_per_million": 0.20,
+    "assumed_monthly_invocations": 1000000,
+    "assumed_avg_duration_ms": 200
+  }
+}

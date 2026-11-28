@@ -1,0 +1,106 @@
+name: CostAware
+
+on:
+  pull_request:
+    paths:
+      - "**/*.tf"
+      - "**/*.py"
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: costaware-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  costaware:
+    runs-on: ubuntu-latest
+    # Fork PRs get a read-only token and no secrets, so they cannot be commented on.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      # Override per repository with Actions variables; defaults analyze this repo's demo app.
+      TF_DIR: ${{ vars.COSTAWARE_TF_DIR || 'demo-repo/terraform' }}
+      CODE_DIR: ${{ vars.COSTAWARE_CODE_DIR || 'demo-repo' }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }} # analyze the PR head so line numbers match the diff
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Install CostAware
+        run: pip install -e .
+
+      - name: Cache Terraform providers
+        uses: actions/cache@v4
+        with:
+          path: ~/.terraform-plugin-cache
+          key: tf-providers-${{ runner.os }}-${{ hashFiles(format('{0}/**/*.tf', env.TF_DIR)) }}
+          restore-keys: tf-providers-${{ runner.os }}-
+
+      - name: Collect existing CostAware suggestions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/comments" --jq '.[].body' > existing-comments.txt
+
+      - name: Run CostAware
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          COSTAWARE_MODEL: ${{ vars.COSTAWARE_MODEL || 'claude-opus-5-5' }}
+          COSTAWARE_MOCK_LLM: ${{ vars.COSTAWARE_MOCK_LLM || '0' }}
+        run: |
+          export COSTAWARE_TF_PLUGIN_CACHE="$HOME/.terraform-plugin-cache"
+          mkdir -p "$COSTAWARE_TF_PLUGIN_CACHE"
+          if [ "$COSTAWARE_MOCK_LLM" != "1" ] && [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Set the ANTHROPIC_API_KEY secret (or the COSTAWARE_MOCK_LLM=1 variable for the demo fixture)."
+            exit 1
+          fi
+          python -m costaware analyze \
+            --tf-dir "$TF_DIR" \
+            --code-dir "$CODE_DIR" \
+            --patch \
+            --markdown costaware-comment.md \
+            --review-json costaware-review.json \
+            --diff-base "origin/${{ github.base_ref }}" \
+            --head-sha "$HEAD_SHA" \
+            --existing-comments existing-comments.txt
+          cat costaware-comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post or update the summary comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          comment_id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- costaware-report -->"))) | .id' | head -n 1)
+          if [ -n "$comment_id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$comment_id" -F body=@costaware-comment.md > /dev/null
+            echo "Updated comment $comment_id"
+          else
+            gh pr comment "$PR_NUMBER" --repo "$REPO" --body-file costaware-comment.md
+          fi
+
+      - name: Post one-click suggestions on changed lines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s costaware-review.json ] && [ "$(jq '.comments | length // 0' costaware-review.json)" -gt 0 ]; then
+            gh api --method POST "repos/$REPO/pulls/$PR_NUMBER/reviews" --input costaware-review.json > /dev/null
+            echo "Posted $(jq '.comments | length' costaware-review.json) suggestion(s)"
+          else
+            echo "No new suggestions on lines in this PR's diff"
+          fi

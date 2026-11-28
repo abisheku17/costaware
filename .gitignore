@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.terraform/
+.terraform.lock.hcl
+*.tfstate*
+.env
+demo-repo/terraform/build/
+# CostAware outputs
+costaware-comment.md
+costaware-review.json
+existing-comments.txt
+comment.md
