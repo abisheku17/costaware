@@ -15,13 +15,13 @@ resource "aws_security_group" "db" {
   }
 }
 
-# PLANTED ISSUE: db.r6g.large (8 vCPU, 64 GiB) for an app whose peak demand
+# PLANTED ISSUE: db.r6g.2xlarge (8 vCPU, 64 GiB) for an app whose peak demand
 # is 40 connections: (pool_size 5 + max_overflow 5) x 2 workers x 2 tasks.
 resource "aws_db_instance" "orders" {
   identifier             = "${local.app}-prod"
   engine                 = "postgres"
   engine_version         = "16.3"
-  instance_class         = "db.r6g.large"
+  instance_class         = "db.r6g.2xlarge"
   allocated_storage      = 100
   storage_type           = "gp3"
   db_name                = "orders"
