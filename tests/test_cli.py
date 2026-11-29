@@ -43,7 +43,7 @@ def test_demo_command_summary(capsys: pytest.CaptureFixture[str]) -> None:
     out = io.StringIO()
     assert main(["demo"], out=out) == 0
     text = out.getvalue()
-    assert "CostAware: 4 findings, $1,525.81/mo potential savings" in text
+    assert "CostAware: 4 findings, $1,317.03/mo potential savings" in text
     assert "1. rds_oversized | aws_db_instance.orders" in text
     assert "receipt_indexer" not in text  # the correctly sized Lambda is never flagged
     assert text.isascii()  # renders on any console code page
@@ -53,7 +53,7 @@ def test_demo_diff_and_markdown(tmp_path: Path) -> None:
     out = io.StringIO()
     md = tmp_path / "comment.md"
     assert main(["demo", "--diff", "--markdown", str(md)], out=out) == 0
-    assert '+  instance_class         = "db.t4g.micro"' in out.getvalue()
+    assert '+  instance_class         = "db.m6g.large"' in out.getvalue()
     assert md.read_text(encoding="utf-8").startswith("<!-- costaware-report -->")
 
 

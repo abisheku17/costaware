@@ -3,13 +3,16 @@
 Finds AWS resources that are over-provisioned **relative to what the application code actually needs**, prices the
 waste, and proposes a validated Terraform patch as a pull-request comment.
 
+New here? Read the **[User Guide](docs/USER_GUIDE.md)**: prerequisites, a step-by-step tutorial, every command,
+current restrictions and troubleshooting.
+
 ## Quick start
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"                             # the one setup command
 python -m costaware demo                            # offline demo on demo-repo/ (mock LLM)
-pytest                                              # 160+ tests, fully offline
+pytest                                              # 180+ tests, fully offline
 ```
 
 Real analysis: set `ANTHROPIC_API_KEY` (model from `COSTAWARE_MODEL`, default `claude-opus-5-5`) and run
@@ -43,7 +46,7 @@ app code   ─► code_analyzer ─► AppRequirements ────┘          
 
 | Rule | Flags | Never flags when |
 |---|---|---|
-| `rds_oversized` | DB class far above (pool_size + max_overflow) × workers × ECS max tasks | no cheaper class keeps ≥30% headroom |
+| `rds_oversized` | DB class far above (pool_size + max_overflow) × workers × ECS max tasks; burstable `db.t*` only for dev/staging | no cheaper class keeps ≥30% headroom |
 | `unused_cache` | ElastiCache with no redis/memcached import | any cache client is imported |
 | `nonprod_multi_az` | Multi-AZ / provisioned IOPS on dev/staging DBs | environment is production |
 | `nat_gateway_unneeded` | NAT gateway when code makes no internet calls | an HTTP client is imported or an AWS service lacks a VPC endpoint |

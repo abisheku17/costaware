@@ -4,17 +4,21 @@ Peak demand = (pool_size + max_overflow) per process x workers per container x E
 Capacity  = the engine's default max_connections, derived from instance memory.
 Suggests the cheapest class whose max_connections leaves >= 30% headroom over demand.
 Never suggests a class whose capacity is below demand.
+Burstable classes (db.t*) are only suggested when the database is tagged/named dev or staging;
+for production or unknown environments their CPU-credit throttling is too risky.
 """
 
 from __future__ import annotations
 
-from costaware.models import AppRequirements, Confidence, Finding, Resource
+from costaware.models import AppRequirements, Confidence, Evidence, Finding, Resource
 from costaware.pricing import Pricing, PricingLookupError
 from costaware.rules._common import (
+    ENVIRONMENT_TAG_KEYS,
     ServiceScale,
     as_bool,
     by_type,
     ecs_service_scales,
+    environment_of,
     mentions,
     money,
     task_definition_for,
@@ -23,6 +27,22 @@ from costaware.rules._common import (
 
 RULE_ID = "rds_oversized"
 HEADROOM = 0.30  # demand may use at most 70% of max_connections
+
+
+def is_burstable(instance_class: str) -> bool:
+    return instance_class.startswith("db.t")
+
+
+def burstable_policy(db: Resource) -> tuple[bool, str, Evidence | None]:
+    """(burstable allowed, sentence for the explanation, environment evidence)."""
+    env, evidence, _ = environment_of(db)
+    if env is not None:
+        return True, (f"Burstable (db.t*) classes were considered because the environment is {env}; "
+                      f"their CPU credits suit non-production load."), evidence
+    tag = next((f'{k} = "{v}"' for k, v in db.tags.items() if k.lower() in ENVIRONMENT_TAG_KEYS), None)
+    why = f"the environment is production (tag {tag})" if tag else "the environment is unknown (no dev/staging tag or name)"
+    return False, (f"Burstable (db.t*) classes were not considered because {why}; they can be throttled "
+                   f"when CPU credits run out."), None
 
 
 def required_capacity(demand: int) -> int:
@@ -84,7 +104,10 @@ def _evaluate(
         iops=int(db.get("iops")) if db.get("iops") else None,
     )
 
+    allow_burstable, policy_note, env_evidence = burstable_policy(db)
     for candidate in candidates:  # cheapest first
+        if is_burstable(candidate) and not allow_burstable:
+            continue
         capacity = pricing.rds_max_connections(candidate, engine)
         if capacity < needed:
             continue
@@ -102,6 +125,7 @@ def _evaluate(
             terraform_evidence=[
                 tf_evidence(db, "instance_class", f"instance_class = {current_class} (default max_connections ~{current_capacity})"),
                 *[s.evidence for s in scales],
+                *([env_evidence] if env_evidence else []),
             ],
             code_evidence=[*[p.evidence for p in requirements.db_pools], requirements.workers.evidence],
             explanation=(
@@ -110,7 +134,7 @@ def _evaluate(
                 f"by default, about {current_capacity / max(demand, 1):.0f}x what is needed. {candidate} allows "
                 f"~{capacity} connections, keeping demand at {demand / capacity:.0%} of capacity (at least "
                 f"{HEADROOM:.0%} headroom), and costs {money(proposed.monthly_usd)}/mo instead of "
-                f"{money(current_cost.monthly_usd)}/mo. This sizing considers connection capacity only; check CPU and "
+                f"{money(current_cost.monthly_usd)}/mo. {policy_note} This sizing considers connection capacity only; check CPU and "
                 f"memory metrics before applying."
             ),
             proposed_change={"instance_class": candidate},

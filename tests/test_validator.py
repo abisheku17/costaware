@@ -89,7 +89,7 @@ def test_without_terraform_patches_are_unverified(tf: Path, requirements: AppReq
 
 def test_terraform_validate_failure_fails_patch(tf: Path, requirements: AppRequirements, pricing: Pricing) -> None:
     findings, patches = _demo(tf, requirements, pricing)
-    fake = FakeTerraform(fail_validate_if='"db.t4g.micro"')  # only the patched copy contains it
+    fake = FakeTerraform(fail_validate_if='"db.m6g.large"')  # only the patched copy contains it
     validated = validate_patches(patches[:1], findings, tf, requirements, pricing, terraform=fake)
     assert validated[0].status == "failed"
     assert "undeclared resource" in validated[0].validation_errors[0]

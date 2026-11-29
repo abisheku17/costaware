@@ -46,7 +46,7 @@ def test_analyze_repo_path() -> None:
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert _flagged(body) == EXPECTED
-    assert body["total_monthly_savings"] == 1525.81
+    assert body["total_monthly_savings"] == 1317.03
     assert body["patches"] == []
     # Evidence paths are relative to the analyzed repository.
     rds = next(f for f in body["findings"] if f["rule_id"] == "rds_oversized")

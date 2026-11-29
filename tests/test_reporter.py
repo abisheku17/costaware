@@ -33,22 +33,22 @@ def test_summary_table_and_marker(report: Report) -> None:
     md = render_markdown(report)
     assert md.startswith(COMMENT_MARKER + "\n")
     assert "| Current cost (flagged resources) | $1,621.92 |" in md
-    assert "| Optimized cost | $96.11 |" in md
-    assert "| **Monthly savings** | **$1,525.81** (~$18,309.72/yr) |" in md
+    assert "| Optimized cost | $304.89 |" in md
+    assert "| **Monthly savings** | **$1,317.03** (~$15,804.36/yr) |" in md
     assert "All priced infrastructure: $1,640.97/mo" in md
 
 
 def test_one_collapsible_section_per_finding(report: Report) -> None:
     md = render_markdown(report)
     assert md.count("<details>") == md.count("</details>") == len(report.findings) == 4
-    assert "<summary><b>1. rds_oversized</b> — <code>aws_db_instance.orders</code> — saves $1,289.18/mo (medium confidence)</summary>" in md
+    assert "<summary><b>1. rds_oversized</b> — <code>aws_db_instance.orders</code> — saves $1,080.40/mo (medium confidence)</summary>" in md
     assert "**Confidence:** 🟡 medium" in md
     assert "**Why:** Peak connection demand" in md
 
 
 def test_suggestion_blocks(report: Report) -> None:
     md = render_markdown(report)
-    assert "Suggested change to `demo-repo/terraform/rds.tf` (line 24):\n\n```suggestion\n  instance_class         = \"db.t4g.micro\"\n```" in md
+    assert "Suggested change to `demo-repo/terraform/rds.tf` (line 24):\n\n```suggestion\n  instance_class         = \"db.m6g.large\"\n```" in md
     assert md.count("```suggestion") == 6  # rds, staging, cache, and NAT: eip + nat + route block
 
 
@@ -118,7 +118,7 @@ def test_suggestion_comments_only_inside_diff(report: Report) -> None:
     # rds.tf hunks (orders line 24, staging line 52) are visible; cache.tf hunk (lines 8-21) is not fully visible.
     assert [(c["path"], c["line"]) for c in comments] == [("demo-repo/terraform/rds.tf", 24), ("demo-repo/terraform/rds.tf", 52)]
     assert "start_line" not in comments[0]
-    assert "```suggestion\n  instance_class         = \"db.t4g.micro\"\n```" in comments[0]["body"]
+    assert "```suggestion\n  instance_class         = \"db.m6g.large\"\n```" in comments[0]["body"]
 
 
 def test_multiline_suggestion_and_dedupe(report: Report) -> None:

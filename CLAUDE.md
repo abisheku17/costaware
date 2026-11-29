@@ -24,7 +24,7 @@ costaware/            core package
   models.py           pydantic models (Resource, AppRequirements, Finding, Patch, Report)
   terraform_parser.py parse .tf files into Resource models
   code_analyzer.py    LLM-based extraction of AppRequirements from Python code
-  pricing.py          monthly cost lookup from data/pricing.json
+  pricing.py          monthly cost lookup from costaware/data/pricing.json
   rules/              one module per detection rule
   patcher.py          generate Terraform patches for findings
   validator.py        terraform fmt/validate on patched copy + re-check rules
@@ -33,7 +33,7 @@ costaware/            core package
   pipeline.py         run_analysis(): parse -> analyze -> rules -> patch -> validate
   cli.py              `python -m costaware analyze --tf-dir X --code-dir Y` (also demo, resources, inspect-code)
 api/main.py           FastAPI app exposing the same analysis over HTTP
-data/pricing.json     controlled AWS pricing snapshot, us-east-1 only
+costaware/data/pricing.json  controlled AWS pricing snapshot, us-east-1 only
 demo-repo/            sample app + Terraform with planted mismatches
 tests/
 ```
@@ -52,6 +52,7 @@ tests/
    Compare to the instance's default max_connections (Postgres default is
    derived from instance memory). Suggest the cheapest smaller class that still
    leaves 30% headroom. NEVER suggest a class below the computed demand.
+   Burstable classes (db.t*) only for dev/staging, never for production or unknown environments.
 3. **nonprod_multi_az**: Multi-AZ or provisioned IOPS in an environment whose
    name/tags indicate dev/staging.
 4. **nat_gateway_unneeded**: NAT gateway exists but code makes no outbound
@@ -69,7 +70,7 @@ from code (file:line), and a plain-English explanation.
 - Each rule is a pure function: (resources, requirements, pricing) -> list[Finding].
 - LLM calls are isolated in code_analyzer.py and patcher.py, with a mock mode
   (COSTAWARE_MOCK_LLM=1) that returns fixtures so tests run offline.
-- Pricing values in data/pricing.json are an approximate snapshot for the
+- Pricing values in costaware/data/pricing.json are an approximate snapshot for the
   prototype; label them as such in the PR comment.
 - Write tests for every rule.
 - Patches are generated deterministically from Finding.proposed_change (no LLM); the
