@@ -23,7 +23,7 @@ dev = ["pytest>=8", "httpx>=0.27"]
 include = ["costaware*", "api*"]
 
 [tool.setuptools.package-data]
-costaware = ["fixtures/*.json"]
+costaware = ["fixtures/*.json", "data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

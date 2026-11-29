@@ -109,7 +109,8 @@ def test_unused_cache_flags_cache_without_client(pricing: Pricing) -> None:
 
 
 def test_rds_oversized_downsizes_to_cheapest_class_with_headroom(pricing: Pricing) -> None:
-    resources = [db(), *ecs_stack()]
+    # Staging: burstable classes are allowed, so the cheapest fitting class overall wins.
+    resources = [db(tags={"environment": "staging"}), *ecs_stack()]
     findings = rds_oversized.check(resources, reqs(), pricing)
     assert len(findings) == 1
     f = findings[0]
@@ -120,13 +121,49 @@ def test_rds_oversized_downsizes_to_cheapest_class_with_headroom(pricing: Pricin
     assert demand == 40
     assert capacity * 0.7 >= demand  # >= 30% headroom
     cheaper_fitting = [c for c in pricing.rds_classes("postgres") if pricing.rds_max_connections(c, "postgres") * 0.7 >= demand]
-    assert new_class == cheaper_fitting[0]  # cheapest that fits
+    assert new_class == cheaper_fitting[0] == "db.t4g.micro"  # cheapest that fits
     expected = pricing.rds_instance_monthly(new_class, "postgres", storage_gb=100, storage_type="gp3").monthly_usd
     assert f.proposed_monthly_cost == expected
     assert f.savings == pytest.approx((0.899 - 0.016) * 730, abs=0.02)  # same storage, smaller instance
     assert "= 40 connections" in f.explanation
+    assert "Burstable (db.t*) classes were considered because the environment is staging" in f.explanation
     assert {str(e.location) for e in f.code_evidence} == {"app/db.py:16", "gunicorn.conf.py:3"}
     assert any("max_capacity = 2" in e.detail for e in f.terraform_evidence)
+    assert any('environment = "staging"' in e.detail for e in f.terraform_evidence)
+
+
+@pytest.mark.parametrize(
+    ("tags", "reason"),
+    [
+        ({"environment": "production"}, 'the environment is production (tag environment = "production")'),
+        ({"team": "orders"}, "the environment is unknown"),
+    ],
+)
+def test_rds_oversized_skips_burstable_for_production_or_unknown(pricing: Pricing, tags: dict[str, str], reason: str) -> None:
+    resources = [db(tags=tags), *ecs_stack()]
+    (f,) = rds_oversized.check(resources, reqs(), pricing)
+    new_class = f.proposed_change["instance_class"]
+    assert not new_class.startswith("db.t")
+    fitting = [c for c in pricing.rds_classes("postgres")
+               if not c.startswith("db.t") and pricing.rds_max_connections(c, "postgres") >= rds_oversized.required_capacity(40)]
+    assert new_class == fitting[0] == "db.m6g.large"  # cheapest non-burstable that fits
+    assert f"Burstable (db.t*) classes were not considered because {reason}" in f.explanation
+
+
+def test_rds_oversized_keeps_burstable_prod_db_when_no_non_burstable_is_cheaper(pricing: Pricing) -> None:
+    # A production db.t4g.medium is cheaper than every non-burstable class: nothing to suggest.
+    resources = [db(cls="db.t4g.medium"), *ecs_stack()]
+    assert rds_oversized.check(resources, reqs(), pricing) == []
+
+
+def test_rds_oversized_uses_mysql_formula(pricing: Pricing) -> None:
+    # MySQL: max_connections = memory / 12582880 (vs 9531392 for Postgres), so the cut-off differs.
+    # 10 x 2 x 4 = 80 connections -> needs 115. db.t4g.small: Postgres ~202, MySQL ~153 (fits both);
+    # db.t4g.micro: Postgres ~101, MySQL ~76 (fits neither).
+    resources = [db(tags={"environment": "staging"}, engine="mysql"), *ecs_stack(max_tasks=4)]
+    (f,) = rds_oversized.check(resources, reqs(), pricing)
+    assert f.proposed_change["instance_class"] == "db.t4g.small"
+    assert f"allows ~{int(2 * 1024**3 * 0.9 // 12582880)} connections" in f.explanation
 
 
 def test_rds_oversized_declines_when_connection_demand_is_high(pricing: Pricing) -> None:

@@ -121,6 +121,33 @@ def test_mysql_max_connections_uncapped(pricing: Pricing) -> None:
     assert pricing.rds_max_connections("db.r6g.4xlarge", "mysql") > 5000
 
 
+# AWS defaults: PostgreSQL LEAST({DBInstanceClassMemory/9531392}, 5000); MySQL/MariaDB {DBInstanceClassMemory/12582880}.
+# DBInstanceClassMemory is approximated as 90% of nominal memory.
+@pytest.mark.parametrize(
+    ("engine", "instance_class", "expected"),
+    [
+        ("postgres", "db.t4g.micro", 101),     # 1 GiB
+        ("postgres", "db.m6g.large", 811),     # 8 GiB
+        ("postgres", "db.r6g.xlarge", 3244),   # 32 GiB
+        ("postgres", "db.r6g.4xlarge", 5000),  # 128 GiB, capped
+        ("mysql", "db.t4g.micro", 76),
+        ("mysql", "db.m6g.large", 614),
+        ("mysql", "db.r6g.xlarge", 2457),
+        ("mysql", "db.r6g.4xlarge", 9830),     # no 5000 cap
+        ("mariadb", "db.m6g.large", 614),      # MariaDB uses the MySQL formula
+    ],
+)
+def test_max_connections_default_formula_per_engine(pricing: Pricing, engine: str, instance_class: str, expected: int) -> None:
+    assert pricing.rds_max_connections(instance_class, engine) == expected
+
+
+def test_max_connections_postgres_and_mysql_differ(pricing: Pricing) -> None:
+    pg, my = pricing.rds_max_connections("db.m6g.large", "postgres"), pricing.rds_max_connections("db.m6g.large", "mysql")
+    assert pg == int(8 * 1024**3 * 0.9 // 9531392)
+    assert my == int(8 * 1024**3 * 0.9 // 12582880)
+    assert pg > my
+
+
 # --------------------------------------------------------------------------- other services
 
 

@@ -1,4 +1,4 @@
-"""Monthly cost lookup from data/pricing.json (approximate us-east-1 snapshot).
+"""Monthly cost lookup from costaware/data/pricing.json (approximate us-east-1 snapshot).
 
 All cost arithmetic lives here and is deterministic. Low-level functions price a
 configuration (so rules can price a *proposed* configuration); ``resource_monthly_cost``
@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from costaware.models import Resource
 from costaware.terraform_parser import find_resource, referenced_address
 
-DEFAULT_PRICING_PATH = Path(__file__).resolve().parent.parent / "data" / "pricing.json"
+DEFAULT_PRICING_PATH = Path(__file__).resolve().parent / "data" / "pricing.json"
 GIB = 1024**3
 
 
